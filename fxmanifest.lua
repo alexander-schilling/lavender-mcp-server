@@ -4,8 +4,8 @@ game 'common'
 name 'lavender-mcp-server'
 author 'Nimoa'
 description 'Development-only MCP server resource for FiveM and RedM.'
-version '0.2.0'
-repository 'https://github.com/nimoalr/lavender-mcp-server'
+version '0.3.0-hispano.1'
+repository 'https://github.com/alexander-schilling/lavender-mcp-server'
 
 node_version '22'
 

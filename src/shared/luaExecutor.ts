@@ -7,7 +7,7 @@ export interface ExecResult {
 
 export const LUA_EXECUTOR_EXPORT = '__lavenderExecuteLua';
 
-export function executeLuaInCurrentRuntime(code: string): ExecResult {
+export async function executeLuaInCurrentRuntime(code: string): Promise<ExecResult> {
     const resourceName = GetCurrentResourceName();
     const runtimeExports = (
         globalThis as unknown as {
@@ -23,7 +23,7 @@ export function executeLuaInCurrentRuntime(code: string): ExecResult {
     }
 
     try {
-        return normaliseExecResult(evaluator(code));
+        return normaliseExecResult(await evaluator(code));
     } catch (err) {
         const message = err instanceof Error ? (err.stack ?? err.message) : String(err);
         return { ok: false, error: message };

@@ -14,6 +14,7 @@ const common = {
 };
 
 const configs = [
+    { ...common, entryPoints: ['src/qa/index.ts'], outfile: 'dist/qa/server.js' },
     { ...common, entryPoints: ['src/server/index.ts'], outfile: 'dist/server.js' },
     {
         ...common,

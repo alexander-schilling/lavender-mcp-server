@@ -10,6 +10,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     handlers = new Map();
     emitNetMock = vi.fn();
+    vi.stubGlobal('on', vi.fn());
     vi.stubGlobal('onNet', (event: string, handler: NetHandler) => {
         handlers.set(event, handler);
     });

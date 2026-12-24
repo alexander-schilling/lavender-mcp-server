@@ -1,0 +1,6 @@
+fx_version 'cerulean'
+game 'common'
+server_only 'yes'
+node_version '22'
+description 'Optional local QA tools for the Hispano fork of Lavender'
+server_script 'server.js'

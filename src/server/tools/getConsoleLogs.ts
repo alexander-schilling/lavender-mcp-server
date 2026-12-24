@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BUILTIN_RESOURCE, registerTool } from '../registry';
-import { bufferSize, getEntries, maxBufferSize, type LogLevel } from '../util/consoleCapture';
+import { bufferSize, consolePage, maxBufferSize, type LogLevel } from '../util/consoleCapture';
 
 export function registerGetConsoleLogs(): void {
     registerTool({
@@ -9,9 +9,11 @@ export function registerGetConsoleLogs(): void {
             description:
                 'Return recent server-console entries. Client logs are local files: read the newest %LOCALAPPDATA%\\FiveM\\FiveM.app\\logs\\CitizenFX_log_*.log for FiveM Legacy, %LOCALAPPDATA%\\RedM\\RedM.app\\logs\\CitizenFX_log_*.log for RedM, or game/runtime fivem-for-gtav-enhanced*.log* under %APPDATA%\\FiveM for GTAV Enhanced\\logs. Enhanced CEF and launcher output use cef*.log and fivem-launcher*.log; -cl2 filenames belong to a secondary local client.',
             inputSchema: z.object({
+                cursor: z.string().max(64).regex(/^[a-f0-9-]{36}:\d+$/).optional()
+                    .describe('Previous cursor for new entries in order. A gap means logs were lost or reset.'),
                 lines: z
                     .number()
-                    .min(1)
+                    .int().min(1)
                     .max(maxBufferSize)
                     .optional()
                     .describe(`Number of most recent entries per source (default 50, max ${maxBufferSize}).`),
@@ -28,16 +30,17 @@ export function registerGetConsoleLogs(): void {
                     ),
             }),
         },
-        handler: ({ lines, level, channel }) => {
+        handler: ({ lines, level, channel, cursor }) => {
             const n = Math.min(Math.max(lines ?? 50, 1), maxBufferSize);
-            return formatServer(n, level, channel);
+            return formatServer(n, level, channel, cursor);
         },
         registeredBy: BUILTIN_RESOURCE,
     });
 }
 
-function formatServer(n: number, level: LogLevel | undefined, channel: string | undefined) {
-    const entries = getEntries(n, level, channel).map((e) => ({
+function formatServer(n: number, level: LogLevel | undefined, channel: string | undefined, cursor?: string) {
+    const page = consolePage(n, cursor, level, channel);
+    const entries = page.entries.map((e) => ({
         time: new Date(e.ts).toISOString(),
         channel: e.channel,
         level: e.level,
@@ -53,6 +56,9 @@ function formatServer(n: number, level: LogLevel | undefined, channel: string | 
                         bufferSize: bufferSize(),
                         maxBufferSize,
                         channelFilter: channel,
+                        cursor: page.cursor,
+                        gap: page.gap,
+                        hasMore: page.hasMore,
                         returned: entries.length,
                         entries,
                     },

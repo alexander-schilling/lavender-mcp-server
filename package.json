@@ -1,17 +1,17 @@
 {
   "name": "lavender-mcp-server",
-  "version": "0.2.0",
+  "version": "0.3.0-hispano.1",
   "description": "MCP server resource for local FiveM and RedM development",
   "private": true,
   "license": "MIT",
   "author": "Nimoa",
-  "homepage": "https://github.com/nimoalr/lavender-mcp-server#readme",
+  "homepage": "https://github.com/alexander-schilling/lavender-mcp-server#readme",
   "bugs": {
-    "url": "https://github.com/nimoalr/lavender-mcp-server/issues"
+    "url": "https://github.com/alexander-schilling/lavender-mcp-server/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nimoalr/lavender-mcp-server.git"
+    "url": "git+https://github.com/alexander-schilling/lavender-mcp-server.git"
   },
   "engines": {
     "node": ">=22"

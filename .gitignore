@@ -8,3 +8,11 @@ yarn.lock
 .DS_Store
 .vscode/
 .idea/
+
+# Local QA evidence generated inside the resource
+ma-qa-*.json
+ma[0-9]*-*.json
+
+# Compiled local Windows companion
+/windows/bin/
+/windows/*.jpg

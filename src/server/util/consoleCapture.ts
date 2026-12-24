@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 export type LogLevel = 'log' | 'error' | 'warn' | 'info' | 'debug';
 
 export interface LogEntry {
@@ -33,6 +35,8 @@ export class CircularBuffer<T> {
 const MAX_BUFFER = 1000;
 const buffer = new CircularBuffer<LogEntry>(MAX_BUFFER);
 const pendingByChannel = new Map<string, string>();
+let instance = randomUUID();
+let sequence = 0;
 let installed = false;
 let inListener = false;
 
@@ -81,6 +85,7 @@ export function captureConsoleChunk(channel: unknown, message: unknown, ts = Dat
 function pushCompletedLine(channel: string, line: string, ts: number): void {
     const message = stripConsoleColorCodes(line);
     if (message.trim().length === 0) return;
+    sequence++;
     buffer.push({
         ts,
         channel,
@@ -126,6 +131,35 @@ export function getEntries(
     );
 }
 
+export function consoleCursor() {
+    return instance + ':' + sequence;
+}
+
+// Index by insertion order. Many lines (including the initial seed) can have the same time.
+export function consolePage(lines: number, cursor?: string, level?: LogLevel, channel?: string) {
+    if (cursor === undefined) {
+        return { entries: getEntries(lines, level, channel), cursor: consoleCursor(), gap: false, hasMore: false };
+    }
+
+    const [origin, raw] = cursor.split(':');
+    const after = Number(raw);
+    const oldest = sequence - buffer.size;
+    const gap = origin !== instance || !Number.isSafeInteger(after) || after < oldest || after > sequence;
+    const entries: LogEntry[] = [];
+    const needle = channel?.toLowerCase();
+    const all = buffer.slice(MAX_BUFFER);
+    for (let i = gap ? 0 : after - oldest; i < all.length; i++) {
+        const entry = all[i];
+        if (level && entry.level !== level) continue;
+        if (needle && !entry.channel.toLowerCase().includes(needle)) continue;
+        if (entries.length === lines) {
+            return { entries, cursor: instance + ':' + (oldest + i), gap, hasMore: true };
+        }
+        entries.push(entry);
+    }
+    return { entries, cursor: consoleCursor(), gap, hasMore: false };
+}
+
 export function bufferSize(): number {
     return buffer.size;
 }
@@ -141,6 +175,8 @@ function seedFromConsoleBuffer(): void {
 
 export function resetConsoleCaptureForTests(): void {
     buffer.clear();
+    instance = randomUUID();
+    sequence = 0;
     pendingByChannel.clear();
     installed = false;
     inListener = false;

@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { BUILTIN_RESOURCE, registerTool } from '../registry';
 import { triggerClientCallback } from '../rpc';
 import { playerExists } from '../util/players';
-import { safeStringify } from '../../shared/stringify';
+import { executeJavaScript } from '../../shared/javascriptExecutor';
+import { withTimeout } from '../util/timeout';
 import { executeLuaInCurrentRuntime, type ExecResult } from '../../shared/luaExecutor';
 
 type CodeLanguage = 'javascript' | 'lua';
@@ -26,20 +27,20 @@ export function registerExecuteCode(): void {
                 code: z
                     .string()
                     .describe(
-                        'Source code. Use `return <expr>` to capture a value. Lua execution is synchronous; create a thread for background work instead of yielding the chunk.',
+                        'Source code. Use `return <expr>` to capture a value. Lua may yield with Wait. Detached threads are not awaited.',
                     ),
                 timeoutMs: z
                     .number()
                     .min(100)
                     .max(60000)
                     .optional()
-                    .describe('Per-client timeout (clients only). Defaults to 10000.'),
+                    .describe('Response deadline per target in ms (default 10000). Timed out code may still run.'),
             }),
         },
         handler: async ({ target, language, code, timeoutMs }) => {
             const selectedLanguage: CodeLanguage = language ?? 'javascript';
             if (target === 'server') {
-                return runOnServer(code, selectedLanguage);
+                return runOnServer(code, selectedLanguage, timeoutMs);
             }
             return runOnClients(target, selectedLanguage, code, timeoutMs ?? 10000);
         },
@@ -47,53 +48,24 @@ export function registerExecuteCode(): void {
     });
 }
 
-export async function runOnServer(code: string, language: CodeLanguage) {
-    if (language === 'lua') {
-        return formatServerResult(executeLuaInCurrentRuntime(code));
-    }
-
-    const output: string[] = [];
-    const origLog = console.log;
-    const origWarn = console.warn;
-    const origError = console.error;
-    const fmt = (args: unknown[]) =>
-        args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ');
-
-    console.log = (...args: unknown[]) => {
-        output.push(fmt(args));
-        origLog.apply(console, args as []);
-    };
-    console.warn = (...args: unknown[]) => {
-        output.push('[WARN] ' + fmt(args));
-        origWarn.apply(console, args as []);
-    };
-    console.error = (...args: unknown[]) => {
-        output.push('[ERROR] ' + fmt(args));
-        origError.apply(console, args as []);
-    };
-
+export async function runOnServer(code: string, language: CodeLanguage, timeoutMs = 10000) {
+    const result = language === 'lua' ? executeLuaInCurrentRuntime(code) : executeJavaScript(code);
     try {
-        const fn = new Function(code);
-        const value = await fn();
-        const payload: ExecResult = {
-            ok: true,
-            value: safeStringify(value),
-            output: output.length ? output : undefined,
-        };
-        return formatServerResult(payload);
+        return formatServerResult(await withTimeout(result, timeoutMs, 'Server execution'));
     } catch (err) {
-        const msg = err instanceof Error ? (err.stack ?? err.message) : String(err);
         return formatServerResult({
             ok: false,
-            error: msg,
-            output: output.length ? output : undefined,
+            error: String(err) + '. Execution may still be running. Check state before retrying.',
         });
-    } finally {
-        console.log = origLog;
-        console.warn = origWarn;
-        console.error = origError;
     }
 }
+
+const clientResult = z.object({
+    ok: z.boolean(),
+    value: z.string().optional(),
+    error: z.string().optional(),
+    output: z.array(z.string()).optional(),
+});
 
 function formatServerResult(result: ExecResult) {
     return {
@@ -125,8 +97,9 @@ export async function runOnClients(
                     [code, language],
                     { timeoutMs },
                 );
-                const result = (args[0] ?? {}) as ExecResult;
-                return { serverId, ...result };
+                const parsed = clientResult.safeParse(args[0]);
+                if (!parsed.success) return { serverId, ok: false, error: 'Invalid client response' };
+                return { serverId, ...parsed.data };
             } catch (err) {
                 const msg = err instanceof Error ? err.message : String(err);
                 return { serverId, ok: false, error: msg };
@@ -134,6 +107,7 @@ export async function runOnClients(
         }),
     );
     return {
+        ...(results.some((result) => !result.ok) ? { isError: true } : {}),
         content: [{ type: 'text' as const, text: JSON.stringify(results, null, 2) }],
     };
 }

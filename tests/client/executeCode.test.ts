@@ -22,7 +22,7 @@ describe('execute_code client language dispatch', () => {
     });
 
     it('dispatches Lua through the current client runtime export', async () => {
-        const evaluator = vi.fn(() => ({ ok: true, value: '42', output: ['client lua'] }));
+        const evaluator = vi.fn(async () => ({ ok: true, value: '42', output: ['client lua'] }));
         vi.stubGlobal('GetCurrentResourceName', () => 'lavender-mcp-server');
         vi.stubGlobal('exports', {
             'lavender-mcp-server': { [LUA_EXECUTOR_EXPORT]: evaluator },
