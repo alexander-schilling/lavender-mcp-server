@@ -7,25 +7,27 @@ export function registerListClients(): void {
         name: 'list_clients',
         config: {
             description:
-                'List all currently connected players with their server IDs, names, pings, and identifiers (steam, license, discord, etc). Use the serverId values as targets for execute_code and get_client_info.',
-            inputSchema: z.object({}),
+                'Use summary:true for only server IDs and pings. By default list all currently connected players with their server IDs, names, pings, and identifiers (steam, license, discord, etc). Use the serverId values as targets for execute_code and get_client_info.',
+            inputSchema: z.object({ summary: z.boolean().optional() }),
         },
-        handler: async () => {
+        handler: async ({ summary }) => {
             const count = GetNumPlayerIndices();
             const players: Array<{
                 serverId: number;
-                name: string;
+                name?: string;
                 ping: number;
-                identifiers: Record<string, string>;
+                identifiers?: Record<string, string>;
             }> = [];
             for (let i = 0; i < count; i++) {
                 const playerId = GetPlayerFromIndex(i);
                 const serverId = parseInt(playerId, 10);
                 players.push({
                     serverId,
-                    name: GetPlayerName(playerId) ?? 'Unknown',
                     ping: GetPlayerPing(playerId),
-                    identifiers: getIdentifiers(playerId),
+                    ...(summary ? {} : {
+                        name: GetPlayerName(playerId) ?? 'Unknown',
+                        identifiers: getIdentifiers(playerId),
+                    }),
                 });
             }
             players.sort((a, b) => a.serverId - b.serverId);

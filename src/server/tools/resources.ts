@@ -1,3 +1,4 @@
+import { restartInProgress, verifyRestart } from './verifyRestart';
 import { z } from 'zod';
 import { BUILTIN_RESOURCE, registerTool } from '../registry';
 
@@ -131,12 +132,18 @@ export function registerResourceTools(): void {
         name: 'restart_resource',
         config: {
             description:
-                'Restart a resource via the `restart` console command. Requires the `command.restart` ACE granted to this resource (see README). Refuses to act on lavender-mcp-server itself.',
-            inputSchema: z.object(NAME_SCHEMA),
+                'Set verify:true to require a fresh stop/start and report new server errors. Restart a resource via the `restart` console command. Requires the `command.restart` ACE granted to this resource (see README). Refuses to act on lavender-mcp-server itself.',
+            inputSchema: z.object({
+                name: z.string().min(1).regex(/^[^\s;"'\\\x00-\x1f]+$/),
+                verify: z.boolean().optional(),
+                timeoutMs: z.number().int().min(500).max(60000).optional(),
+            }),
         },
-        handler: async ({ name }) => {
+        handler: async ({ name, verify, timeoutMs }) => {
             assertExists(name);
             refuseSelf('restart', name);
+            if (restartInProgress(name)) throw new Error('Restart already in progress for ' + name);
+            if (verify) return verifyRestart(name, timeoutMs);
             ExecuteCommand(`restart ${name}`);
             return {
                 content: [
