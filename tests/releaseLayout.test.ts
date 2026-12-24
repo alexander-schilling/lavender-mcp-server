@@ -40,18 +40,14 @@ describe('release layout', () => {
         );
     });
 
-    it('creates a version tag and release after successful main-branch CI', async () => {
+    it('keeps fork releases manual and packages both independent resources', async () => {
         const workflow = await readFile('.github/workflows/release.yml', 'utf8');
-
-        expect(workflow).toContain('workflow_run:');
-        expect(workflow).toContain('github.event.workflow_run.conclusion == \'success\'');
-        expect(workflow).toContain('github.event.workflow_run.head_branch == \'main\'');
-        expect(workflow).toContain('version="${base_version%.*}.${GITHUB_RUN_NUMBER}"');
-        expect(workflow).toContain(
-            'npm version "$RELEASE_VERSION" --no-git-tag-version --allow-same-version',
-        );
+        expect(workflow).toContain('workflow_dispatch:');
+        expect(workflow).not.toContain('workflow_run:');
+        expect(workflow).toContain("github.ref == 'refs/heads/main'");
+        expect(workflow).toContain('version="$base_version"');
         expect(workflow).toContain('gh release create "$RELEASE_TAG"');
-        expect(workflow).toContain('--target "$RELEASE_COMMIT"');
-        expect(workflow).not.toMatch(/^\s+tags:/m);
+        expect(workflow.match(/lavender-mcp-server lavender-qa/g)).toHaveLength(2);
+        expect(await readFile('lavender-qa/fxmanifest.lua', 'utf8')).toContain("server_only 'yes'");
     });
 });

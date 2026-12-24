@@ -1,4 +1,6 @@
-# lavender-mcp-server
+# lavender-mcp-server · Hispano
+
+Maintained fork of [Lavender by Nimoa](https://github.com/nimoalr/lavender-mcp-server). The optional [lavender-qa resource](./lavender-qa/README.md) adds short-lived client reservations, OneSync inspection and on-demand screenshots. [Choose the capture mode](./lavender-qa/README.md#elegir-el-modo-según-la-prueba) based on the QA target. Use `game` (default) for 3D scenes and `window` for visible NUI such as inventory and phone screens on local FiveM for Windows. See [validación y respaldo](./VALIDACION.md) for local acceptance and rollback.
 
 An MCP server packaged as a resource for local FiveM and RedM development. It allows an MCP client to inspect the server, manage resources, read console output, and execute JavaScript or Lua in server or connected-client runtimes.
 
@@ -19,7 +21,7 @@ The resource declares `node_version '22'` and ships self-contained JavaScript bu
 
 ## Installation
 
-1. Download the current `lavender-mcp-server-<version>.zip` from [GitHub Releases](https://github.com/nimoalr/lavender-mcp-server/releases/latest).
+1. Build with `npm ci` and `npm run package`, or download a published `lavender-mcp-server-<version>.zip` from [GitHub Releases](https://github.com/alexander-schilling/lavender-mcp-server/releases/latest).
 2. Extract the `lavender-mcp-server` directory into the server's `resources` directory.
 3. Generate a random token on the development machine:
 
@@ -144,7 +146,14 @@ Resource lifecycle tools refuse to act on `lavender-mcp-server` itself.
 
 Server resources can also register custom namespaced MCP tools. See [EXTENDING.md](./EXTENDING.md) for the export API.
 
-Both languages execute inside Lavender's own runtime on the server or selected clients; they cannot access another resource's private variables. Use that resource's exports or a custom MCP tool when private state is required. Lua chunks execute synchronously, although they may create background threads.
+Both languages execute inside Lavender's own runtime on the server or selected clients; they cannot access another resource's private variables. Use that resource's exports or a custom MCP tool when private state is required. Lua can yield with `Wait`. Return from the chunk itself to await its result. Work started in detached threads has its own lifetime.
+
+### Hispano tool options
+
+- `execute_code` accepts `timeoutMs` for either language and each target (100–60000 ms, default 10000). A deadline stops waiting. The code can still run, and a synchronous loop can block timers. Check state before retrying. Failed batches set `isError` and keep every row. JS captures direct calls to the injected console's log, warn and error methods. Global console calls are outside that scope.
+- `list_clients({summary:true})` returns only server IDs and pings. The existing detailed call remains available by default. This minimizes output without restricting other tools.
+- `get_console_logs` without a cursor returns recent lines and the current cursor. Pass it back with the same filters for newer entries in order. Follow `hasMore` and retain the returned cursor even on empty pages. A `gap` reports a reset or overwritten history.
+- `restart_resource({name,verify:true,timeoutMs:10000})` requires a started resource. It observes stop and start plus 250 ms settling time. Unconfirmed cycles, log gaps and new target-channel errors set `isError`. Up to 50 error excerpts are returned. Other stops are observations. No other resources are restarted by this tool. Check client logs and gameplay separately.
 
 ## Client logs
 
@@ -163,7 +172,7 @@ curl http://127.0.0.1:3414/mcp/health
 Release archives contain the compiled bundles. The repository contains their TypeScript sources and builds them in CI.
 
 ```bash
-git clone https://github.com/nimoalr/lavender-mcp-server.git
+git clone https://github.com/alexander-schilling/lavender-mcp-server.git
 cd lavender-mcp-server
 npm ci
 npm run verify
@@ -180,7 +189,7 @@ npm test            # run the test suite
 npm run licenses    # regenerate third-party license notices
 ```
 
-`npm run package` prepares the release resource under `.release/lavender-mcp-server`.
+`npm run package` prepares the release resource under `.release/lavender-mcp-server` and optional QA tools under `.release/lavender-qa`.
 
 ## License
 

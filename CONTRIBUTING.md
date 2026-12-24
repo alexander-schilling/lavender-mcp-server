@@ -19,6 +19,6 @@ Use `npm run watch` while developing. Restart `lavender-mcp-server` in the serve
 - Do not commit `dist/` or `.release/`; CI builds release artifacts.
 - Update `README.md` or `EXTENDING.md` when public behavior changes.
 
-## Releases
+## Hispano releases
 
-Set the same version in `package.json` and `fxmanifest.lua`, commit the change, and create a signed or annotated `v<version>` tag. The release workflow validates the version, builds the resource, generates checksums and an SPDX JSON SBOM, and publishes the assets to GitHub Releases.
+Maintain changes in this fork. Keep reusable runtime fixes isolated from QA integrations so they can be offered upstream separately if requested. Preserve MIT attribution. Use matching versions of the form `X.Y.Z-hispano.N` in package.json, its lockfile and fxmanifest.lua. The manual Release workflow publishes the selected main commit after verification. Use a fresh version for each release.
