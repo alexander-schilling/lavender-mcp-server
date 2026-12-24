@@ -2,9 +2,9 @@
 
 ## Preparación
 
-1. En el fork, usar Node 22 o superior con `npm ci`, `npm run verify` y `npm run package`. El último comando regenera `.release`. Mantener los respaldos fuera de esa carpeta y de Git.
+1. En el fork, usar Node 22 o superior con `npm ci`, `npm run verify` y `npm run package`. El último comando regenera las carpetas de los recursos y del auxiliar, y copia `setup.mjs` en `.release`. Mantener los respaldos fuera de esa carpeta y de Git.
 2. Antes de intervenir una instalación autorizada, detener las escrituras de QA. Ejecutar desde el fork `node scripts/backup-local.mjs "<ruta del recurso instalado>" "<carpeta nueva para el respaldo>"`. Elegir una carpeta privada en el mismo disco, fuera de resources y de los repositorios, con directorio padre existente. Usar un destino por servidor. El script copia sin mover el original, rechaza enlaces, separa los JSON de pruebas y comprueba SHA-256. Si falta `manifest.json` o no coincide el recuento esperado de archivos de QA, detener la migración. Conservar las credenciales y los cfg privados del operador por separado.
-3. Con el servidor local detenido, conservar el recurso original fuera de la ruta de carga. Instalar el paquete en una carpeta limpia. No sobrescribir a ciegas el contenido anterior. La extensión opcional tiene [instrucciones propias](./lavender-qa/README.md).
+3. Con el servidor local detenido, ejecutar `node setup.mjs --target "<server-data>" --qa --dry-run` desde el paquete y revisar el destino. Repetir sin `--dry-run` para instalar. Revisar el arranque local, el respaldo indicado por el instalador y los [permisos de los probadores](./lavender-qa/README.md).
 
 ## Matriz para repetir en FiveM y RedM
 

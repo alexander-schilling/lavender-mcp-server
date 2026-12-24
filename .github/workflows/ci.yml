@@ -38,6 +38,18 @@ jobs:
       - name: Prepare release resource
         run: npm run package
 
+      - name: Smoke test the packaged installer
+        shell: bash
+        run: |
+          target="$(mktemp -d)/server data"
+          mkdir -p "$target/resources"
+          touch "$target/server.cfg"
+          node .release/setup.mjs --target "$target" --qa
+          node .release/setup.mjs --target "$target" --qa
+          cmp .release/lavender-qa/server.js "$target/resources/[dev]/lavender-qa/server.js"
+          test "$(grep -c '^ensure lavender-qa$' "$target/lavender-mcp.cfg.local")" = 1
+          test "$(grep -c '^exec lavender-mcp.cfg.local$' "$target/server.cfg")" = 1
+
       - name: Check generated notices
         run: git diff --exit-code -- THIRD_PARTY_LICENSES.txt package-lock.json
 
@@ -48,6 +60,8 @@ jobs:
           path: |
             .release/lavender-mcp-server/
             .release/lavender-qa/
+            .release/setup.mjs
+            .release/windows/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

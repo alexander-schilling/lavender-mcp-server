@@ -14,7 +14,10 @@ if (declaredVersion !== manifest.version) {
 
 const releaseRoot = path.join(root, '.release');
 const resourceRoot = path.join(releaseRoot, 'lavender-mcp-server');
-await rm(releaseRoot, { recursive: true, force: true });
+// Leave independent archives and local backups alone.
+for (const directory of ['lavender-mcp-server', 'lavender-qa', 'windows']) {
+    await rm(path.join(releaseRoot, directory), { recursive: true, force: true });
+}
 await mkdir(resourceRoot, { recursive: true });
 
 for (const directory of ['dist', 'runtime']) {
@@ -37,8 +40,19 @@ for (const filename of [
 
 const qaRoot = path.join(releaseRoot, 'lavender-qa');
 await cp(path.join(root, 'lavender-qa', 'README.md'), path.join(resourceRoot, 'lavender-qa', 'README.md'));
-await cp(path.join(root, 'lavender-qa'), qaRoot, { recursive: true });
+await mkdir(qaRoot);
+for (const file of ['fxmanifest.lua', 'README.md']) {
+    await cp(path.join(root, 'lavender-qa', file), path.join(qaRoot, file));
+}
 await cp(path.join(root, 'dist', 'qa', 'server.js'), path.join(qaRoot, 'server.js'));
 await cp(path.join(root, 'LICENSE'), path.join(qaRoot, 'LICENSE'));
+
+await cp(path.join(root, 'setup.mjs'), path.join(releaseRoot, 'setup.mjs'));
+const windows = path.join(releaseRoot, 'windows');
+await mkdir(windows);
+for (const file of ['README.md', 'build.cmd', 'capture.cpp', 'bridge.mjs', 'capture.mjs']) {
+    await cp(path.join(root, 'windows', file), path.join(windows, file));
+}
+await cp(path.join(root, 'LICENSE'), path.join(windows, 'LICENSE'));
 
 console.log(`Prepared .release/lavender-mcp-server ${manifest.version}.`);

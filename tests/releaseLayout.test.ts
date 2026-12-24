@@ -47,7 +47,12 @@ describe('release layout', () => {
         expect(workflow).toContain("github.ref == 'refs/heads/main'");
         expect(workflow).toContain('version="$base_version"');
         expect(workflow).toContain('gh release create "$RELEASE_TAG"');
-        expect(workflow.match(/lavender-mcp-server lavender-qa/g)).toHaveLength(2);
+        expect(workflow.match(/lavender-mcp-server lavender-qa setup\.mjs windows/g)).toHaveLength(2);
+        const ci = await readFile('.github/workflows/ci.yml', 'utf8');
+        expect(ci).toContain('include-hidden-files: true');
+        for (const entry of ['lavender-mcp-server/', 'lavender-qa/', 'setup.mjs', 'windows/']) {
+            expect(ci).toContain('            .release/' + entry);
+        }
         expect(await readFile('lavender-qa/fxmanifest.lua', 'utf8')).toContain("server_only 'yes'");
     });
 });

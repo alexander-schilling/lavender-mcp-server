@@ -97,8 +97,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          zip -qr "lavender-mcp-server-${RELEASE_TAG}.zip" lavender-mcp-server lavender-qa
-          tar -czf "lavender-mcp-server-${RELEASE_TAG}.tar.gz" lavender-mcp-server lavender-qa
+          zip -qr "lavender-mcp-server-${RELEASE_TAG}.zip" lavender-mcp-server lavender-qa setup.mjs windows
+          tar -czf "lavender-mcp-server-${RELEASE_TAG}.tar.gz" lavender-mcp-server lavender-qa setup.mjs windows
           sha256sum \
             "lavender-mcp-server-${RELEASE_TAG}.zip" \
             "lavender-mcp-server-${RELEASE_TAG}.tar.gz" \
