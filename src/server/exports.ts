@@ -1,3 +1,4 @@
+import { withTimeout } from './util/timeout';
 // Server-side exports for other resources. Read-only status calls plus
 // ACE-gated tool registration; tools auto-unregister when the owning
 // resource stops.
@@ -55,24 +56,6 @@ export type RegisterToolResult =
     | { ok: true; fullName: string }
     | { ok: false; error: string };
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => {
-            reject(new Error(`${label} timed out after ${ms}ms`));
-        }, ms);
-        promise.then(
-            (v) => {
-                clearTimeout(timer);
-                resolve(v);
-            },
-            (e) => {
-                clearTimeout(timer);
-                reject(e);
-            },
-        );
-    });
-}
-
 function isCallToolResult(value: unknown): boolean {
     return (
         typeof value === 'object' &&
@@ -96,15 +79,15 @@ function valueToText(v: unknown): string {
 }
 
 export function registerExports(): void {
-    exports('isAvailable', (): boolean => isListening());
+    globalThis.exports('isAvailable', (): boolean => isListening());
 
-    exports('getPort', (): number | null => getListeningPort());
+    globalThis.exports('getPort', (): number | null => getListeningPort());
 
-    exports('getRegisteredTools', (): Array<{ name: string; registeredBy: string }> =>
+    globalThis.exports('getRegisteredTools', (): Array<{ name: string; registeredBy: string }> =>
         listToolSummaries(),
     );
 
-    exports(
+    globalThis.exports(
         'registerTool',
         (
             definition: ExternalToolDefinition,
@@ -218,7 +201,7 @@ export function registerExports(): void {
         },
     );
 
-    exports('unregisterTool', (localName: string): boolean => {
+    globalThis.exports('unregisterTool', (localName: string): boolean => {
         const caller = (GetInvokingResource() as string | null) ?? null;
         if (!caller) {
             throw new Error('unregisterTool must be called from another resource.');

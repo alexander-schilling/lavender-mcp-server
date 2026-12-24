@@ -7,6 +7,7 @@ import { EVENT_RESULT, EVENT_TRIGGER } from '../shared/events';
 interface PendingEntry {
     serverId: number;
     resolve: (args: unknown[]) => void;
+    reject: (error: Error) => void;
     timer: NodeJS.Timeout;
 }
 
@@ -14,6 +15,15 @@ const pending = new Map<number, PendingEntry>();
 let nextRequestId = 1;
 
 export function initRpc(): void {
+    on('playerDropped', () => {
+        const id = Number((globalThis as { source?: number }).source);
+        for (const [requestId, entry] of pending) {
+            if (entry.serverId !== id) continue;
+            clearTimeout(entry.timer);
+            pending.delete(requestId);
+            entry.reject(new Error(`Client ${id} disconnected`));
+        }
+    });
     onNet(EVENT_RESULT, (requestId: number, ...args: unknown[]) => {
         const src = Number((globalThis as { source?: number | string }).source);
         const entry = pending.get(requestId);
@@ -54,13 +64,19 @@ export function triggerClientCallback(
                 pending.delete(requestId);
                 reject(
                     new Error(
-                        `Client ${serverId} did not respond to "${name}" within ${timeoutMs}ms`,
+                        `Client ${serverId} did not respond to "${name}" within ${timeoutMs}ms. Execution may still be running.`,
                     ),
                 );
             }
         }, timeoutMs);
 
-        pending.set(requestId, { serverId, resolve, timer });
-        emitNet(EVENT_TRIGGER, serverId, name, requestId, ...args);
+        pending.set(requestId, { serverId, resolve, reject, timer });
+        try {
+            emitNet(EVENT_TRIGGER, serverId, name, requestId, ...args);
+        } catch (err) {
+            clearTimeout(timer);
+            pending.delete(requestId);
+            reject(err);
+        }
     });
 }
